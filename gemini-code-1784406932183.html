@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Currículo Profissional Multi-Layout</title>
+    <!-- Tailwind CSS CDN para estilização do formulário -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- html2pdf.js CDN para geração de PDF no cliente -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* Estilos base do container do PDF (Formato A4) */
+        #cv-template {
+            font-family: 'Arial', sans-serif;
+            color: #333333;
+            background-color: #ffffff;
+            width: 210mm; 
+            min-height: 277mm; /* Ajustado para compensar as margens físicas do gerador */
+            box-sizing: border-box;
+            position: relative;
+        }
+    </style>
+</head>
+<body class="py-10 px-4">
+    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- CONTAINER DO FORMULÁRIO (COLUNA ESQUERDA) -->
+        <div class="lg:col-span-5 bg-white p-6 rounded-xl shadow-md border border-gray-100 space-y-6 max-h-[90vh] overflow-y-auto">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">Gerador de Currículo</h1>
+                <p class="text-sm text-gray-500">Escolha um estilo e preencha os campos para atualizar em tempo real.</p>
+            </div>
+
+            <!-- Seleção de Layout -->
+            <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                <label class="block text-sm font-semibold text-blue-800 mb-1">Selecione o Modelo de Layout</label>
+                <select id="select-layout" class="w-full p-2 border border-blue-300 rounded-md bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="classic">1. Classic Blue (Padrão)</option>
+                    <option value="minimal">2. Modern Minimalist (Sem Foto)</option>
+                    <option value="sidebar">3. Sidebar Elegant (Duas Colunas)</option>
+                    <option value="executive">4. Executive Charcoal (Bloco Superior)</option>
+                    <option value="creative">5. Creative Emerald (Moderno)</option>
+                </select>
+            </div>
+
+            <form id="cv-form" class="space-y-6">
+                <!-- Informações Pessoais -->
+                <div class="space-y-3">
+                    <h2 class="text-lg font-semibold text-blue-600 border-b pb-1">Dados Pessoais</h2>
+                    
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Foto de Perfil (Opcional em alguns layouts)</label>
+                        <input type="file" id="input-photo" accept="image/*" class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Nome Completo</label>
+                        <input type="text" id="input-name" placeholder="Ex: João Silva" class="mt-1 w-full p-2 border rounded-md text-sm">
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">Idade / Detalhe</label>
+                            <input type="text" id="input-age" placeholder="Ex: 30 anos" class="mt-1 w-full p-2 border rounded-md text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">Telefone</label>
+                            <input type="text" id="input-phone" placeholder="Ex: (11) 99999-9999" class="mt-1 w-full p-2 border rounded-md text-sm">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">E-mail</label>
+                        <input type="email" id="input-email" placeholder="Ex: email@dominio.com" class="mt-1 w-full p-2 border rounded-md text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Endereço Completo</label>
+                        <input type="text" id="input-address" placeholder="Ex: Rua das Flores, 123 - São Paulo / SP" class="mt-1 w-full p-2 border rounded-md text-sm">
+                    </div>
+                </div>
+
+                <!-- Resumo Profissional -->
+                <div class="space-y-3">
+                    <h2 class="text-lg font-semibold text-blue-600 border-b pb-1">Resumo Profissional</h2>
+                    <textarea id="input-summary" rows="3" placeholder="Escreva uma breve apresentação sobre sua carreira..." class="w-full p-2 border rounded-md text-sm"></textarea>
+                </div>
+
+                <!-- Experiência Profissional -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center border-b pb-1">
+                        <h2 class="text-lg font-semibold text-blue-600">Experiência Profissional</h2>
+                        <button type="button" onclick="addExperience()" class="text-xs bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600">+ Adicionar</button>
+                    </div>
+                    <div id="experience-inputs" class="space-y-4"></div>
+                </div>
+
+                <!-- Formação Acadêmica -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center border-b pb-1">
+                        <h2 class="text-lg font-semibold text-blue-600">Formação Acadêmica</h2>
+                        <button type="button" onclick="addEducation()" class="text-xs bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600">+ Adicionar</button>
+                    </div>
+                    <div id="education-inputs" class="space-y-4"></div>
+                </div>
+
+                <!-- Habilidades -->
+                <div class="space-y-3">
+                    <h2 class="text-lg font-semibold text-blue-600 border-b pb-1">Habilidades (Separadas por vírgula)</h2>
+                    <input type="text" id="input-skills" placeholder="Ex: HTML, Excel, Negociação" class="w-full p-2 border rounded-md text-sm">
+                </div>
+
+                <!-- Idiomas -->
+                <div class="space-y-3">
+                    <h2 class="text-lg font-semibold text-blue-600 border-b pb-1">Idiomas</h2>
+                    <input type="text" id="input-languages" placeholder="Ex: Português - Nativo, Inglês - Avançado" class="w-full p-2 border rounded-md text-sm">
+                </div>
+
+                <!-- Objetivos -->
+                <div class="space-y-3">
+                    <h2 class="text-lg font-semibold text-blue-600 border-b pb-1">Objetivos e Preferências</h2>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Cargos de Interesse</label>
+                        <input type="text" id="input-objectives" placeholder="Ex: Analista Financeiro" class="mt-1 w-full p-2 border rounded-md text-sm">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">Disponibilidade / Turno</label>
+                            <input type="text" id="input-shift" placeholder="Ex: Período Integral" class="mt-1 w-full p-2 border rounded-md text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 font-semibold">Pretensão Salarial</label>
+                            <input type="text" id="input-salary" placeholder="Ex: R$ 4.000,00" class="mt-1 w-full p-2 border rounded-md text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botão de Download -->
+                <button type="button" onclick="downloadPDF()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl shadow transition duration-150">
+                    Baixar Currículo em PDF
+                </button>
+            </form>
+        </div>
+
+        <!-- CONTAINER DE PRÉ-VISUALIZAÇÃO (COLUNA DIREITA) -->
+        <div class="lg:col-span-7 flex flex-col items-center">
+            <span class="text-sm font-semibold text-gray-500 mb-2">Visualização Real (Formato A4)</span>
+            <div class="border shadow-2xl bg-white overflow-hidden rounded-md scale-75 origin-top lg:scale-100">
+                <div id="cv-template">
+                    <!-- O conteúdo interno agora é gerado e alterado via JavaScript -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts de manipulação e controle -->
+    <script>
+        let currentPhotoData = "https://via.placeholder.com/120";
+
+        function init() {
+            // Ouvintes para atualizar o currículo em tempo real
+            const inputs = ['input-name', 'input-age', 'input-phone', 'input-email', 'input-address', 'input-summary', 'input-skills', 'input-languages', 'input-objectives', 'input-shift', 'input-salary'];
+            inputs.forEach(id => {
+                document.getElementById(id).addEventListener('input', updateCV);
+            });
+
+            document.getElementById('select-layout').addEventListener('change', updateCV);
+
+            // Upload de foto
+            document.getElementById('input-photo').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        currentPhotoData = event.target.result;
+                        updateCV();
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            updateCV();
+        }
+
+        function addExperience(role='', company='', duration='', desc='') {
+            const container = document.getElementById('experience-inputs');
+            const id = Date.now() + Math.random().toString(36).substr(2, 5);
+            
+            const div = document.createElement('div');
+            div.id = `exp-${id}`;
+            div.className = "p-3 bg-gray-50 rounded-lg space-y-2 border relative";
+            div.innerHTML = `
+                <button type="button" onclick="removeElement('exp-${id}')" class="absolute top-1 right-2 text-red-500 font-bold hover:text-red-700 text-xs">Excluir</button>
+                <input type="text" placeholder="Cargo / Título" value="${role}" class="exp-role w-full p-1 text-xs border rounded">
+                <input type="text" placeholder="Empresa / Local" value="${company}" class="exp-company w-full p-1 text-xs border rounded">
+                <input type="text" placeholder="Período (Ex: 2020 - Atual)" value="${duration}" class="exp-duration w-full p-1 text-xs border rounded">
+                <textarea placeholder="Descrição rápida das atividades" class="exp-desc w-full p-1 text-xs border rounded" rows="2">${desc}</textarea>
+            `;
+            container.appendChild(div);
+            div.querySelectorAll('input, textarea').forEach(el => el.addEventListener('input', updateCV));
+            updateCV();
+        }
+
+        function addEducation(course='', school='', duration='') {
+            const container = document.getElementById('education-inputs');
+            const id = Date.now() + Math.random().toString(36).substr(2, 5);
+            
+            const div = document.createElement('div');
+            div.id = `edu-${id}`;
+            div.className = "p-3 bg-gray-50 rounded-lg space-y-2 border relative";
+            div.innerHTML = `
+                <button type="button" onclick="removeElement('edu-${id}')" class="absolute top-1 right-2 text-red-500 font-bold hover:text-red-700 text-xs">Excluir</button>
+                <input type="text" placeholder="Curso / Formação" value="${course}" class="edu-course w-full p-1 text-xs border rounded">
+                <input type="text" placeholder="Instituição / Escola" value="${school}" class="edu-school w-full p-1 text-xs border rounded">
+                <input type="text" placeholder="Período" value="${duration}" class="edu-duration w-full p-1 text-xs border rounded">
+            `;
+            container.appendChild(div);
+            div.querySelectorAll('input').forEach(el => el.addEventListener('input', updateCV));
+            updateCV();
+        }
+
+        function removeElement(id) {
+            document.getElementById(id).remove();
+            updateCV();
+        }
+
+        function updateCV() {
+            const template = document.getElementById('cv-template');
+            const layout = document.getElementById('select-layout').value;
+
+            // Dados capturados
+            const name = document.getElementById('input-name').value || "[Seu Nome Completo]";
+            const age = document.getElementById('input-age').value || "[Sua Idade]";
+            const address = document.getElementById('input-address').value || "[Seu Endereço Completo]";
+            const email = document.getElementById('input-email').value || "[Seu E-mail]";
+            const phone = document.getElementById('input-phone').value || "[Seu Telefone]";
+            const summary = document.getElementById('input-summary').value || "[Seu resumo profissional aparecerá aqui...]";
+            const objectives = document.getElementById('input-objectives').value || "-";
+            const shift = document.getElementById('input-shift').value || "-";
+            const salary = document.getElementById('input-salary').value || "-";
+
+            // Montagem de listas HTML
+            let expHTML = '';
+            const expDivs = document.querySelectorAll('#experience-inputs > div');
+            if(expDivs.length === 0) {
+                expHTML = `<div style="font-size: 10px; color: #6b7280; font-style: italic;">Nenhuma experiência adicionada.</div>`;
+            } else {
+                expDivs.forEach(div => {
+                    const r = div.querySelector('.exp-role').value || 'Sem título';
+                    const c = div.querySelector('.exp-company').value || '';
+                    const d = div.querySelector('.exp-duration').value || '';
+                    const ds = div.querySelector('.exp-desc').value || '';
+                    expHTML += `
+                        <div style="margin-bottom: 8px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: bold; color: #1f2937;">
+                                <span>${r}</span> <span style="font-weight: normal; color: #6b7280;">${d}</span>
+                            </div>
+                            <div style="font-size: 10px; color: #2563eb; font-weight: 500; margin-bottom: 2px;">${c}</div>
+                            <p style="font-size: 9.5px; color: #4b5563; line-height: 1.4; margin: 0;">${ds}</p>
+                        </div>`;
+                });
+            }
+
+            let eduHTML = '';
+            const eduDivs = document.querySelectorAll('#education-inputs > div');
+            if(eduDivs.length === 0) {
+                eduHTML = `<div style="font-size: 10px; color: #6b7280; font-style: italic;">Nenhuma formação adicionada.</div>`;
+            } else {
+                eduDivs.forEach(div => {
+                    const cr = div.querySelector('.edu-course').value || 'Sem curso';
+                    const s = div.querySelector('.edu-school').value || '';
+                    const d = div.querySelector('.edu-duration').value || '';
+                    eduHTML += `
+                        <div style="font-size: 10px; line-height: 1.4; margin-bottom: 6px;">
+                            <div style="font-weight: bold; color: #1f2937;">${cr}</div>
+                            <div style="color: #4b5563;">${s} | <span style="color: #6b7280; font-size: 9px;">${d}</span></div>
+                        </div>`;
+                });
+            }
+
+            let skillsHTML = '';
+            const skillsVal = document.getElementById('input-skills').value;
+            if(skillsVal) {
+                skillsVal.split(',').forEach(skill => {
+                    if (skill.trim()) {
+                        skillsHTML += `<span style="font-size: 8.5px; background-color: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; padding: 2px 7px; border-radius: 9999px; white-space: nowrap; margin: 2px 0;">${skill.trim()}</span>`;
+                    }
+                });
+            }
+
+            let langHTML = '';
+            const langVal = document.getElementById('input-languages').value;
+            if(langVal) {
+                langVal.split(',').forEach(lang => {
+                    if (lang.trim()) langHTML += `<div style="font-size: 10.5px; color: #374151;">• ${lang.trim()}</div>`;
+                });
+            }
+
+            // INJEÇÃO DOS LAYOUTS SELECIONADOS
+            if (layout === 'classic') {
+                template.style.padding = "10mm 15mm";
+                template.innerHTML = `
+                    <div style="display: flex; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 20px;">
+                        <div style="flex-shrink: 0; margin-right: 20px;"><img src="${currentPhotoData}" style="width: 100px; height: 100px; border-radius: 50%; border: 3px solid #60a5fa; object-fit: cover;"></div>
+                        <div style="flex-grow: 1;">
+                            <h1 style="font-size: 22px; font-weight: bold; color: #1e3a8a; margin: 0 0 5px 0; text-transform: uppercase;">${name}</h1>
+                            <p style="font-size: 13px; color: #4b5563; margin: 0 0 8px 0; font-weight: 600;">${age}</p>
+                            <div style="font-size: 11px; color: #4b5563; line-height: 1.5;">
+                                <div>${address}</div>
+                                <div style="margin-top: 2px;"><strong style="color: #2563eb;">E-mail:</strong> ${email} | <strong style="color: #2563eb;">Tel:</strong> ${phone}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <h2 style="font-size: 13px; text-transform: uppercase; color: #1e3a8a; border-left: 4px solid #2563eb; padding-left: 8px; margin: 0 0 8px 0; font-weight: bold;">Resumo Profissional</h2>
+                        <p style="font-size: 11px; line-height: 1.5; margin: 0; color: #374151;">${summary}</p>
+                    </div>
+                    <div style="display: flex; gap: 20px;">
+                        <div style="width: 60%;">
+                            <h2 style="font-size: 13px; text-transform: uppercase; color: #1e3a8a; border-left: 4px solid #2563eb; padding-left: 8px; margin: 0 0 12px 0; font-weight: bold;">Experiência Profissional</h2>
+                            <div style="display: flex; flex-direction: column; gap: 12px;">${expHTML}</div>
+                        </div>
+                        <div style="width: 40%; display: flex; flex-direction: column; gap: 20px;">
+                            <div>
+                                <h2 style="font-size: 13px; text-transform: uppercase; color: #1e3a8a; border-left: 4px solid #2563eb; padding-left: 8px; margin: 0 0 12px 0; font-weight: bold;">Formação Acadêmica</h2>
+                                <div>${eduHTML}</div>
+                            </div>
+                            <div>
+                                <h2 style="font-size: 13px; text-transform: uppercase; color: #1e3a8a; border-left: 4px solid #2563eb; padding-left: 8px; margin: 0 0 10px 0; font-weight: bold;">Habilidades</h2>
+                                <div style="display: flex; flex-wrap: wrap; gap: 6px;">${skillsHTML}</div>
+                            </div>
+                            <div>
+                                <h2 style="font-size: 13px; text-transform: uppercase; color: #1e3a8a; border-left: 4px solid #2563eb; padding-left: 8px; margin: 0 0 8px 0; font-weight: bold;">Idiomas</h2>
+                                <div>${langHTML}</div>
+                            </div>
+                            <div>
+                                <h2 style="font-size: 13px; text-transform: uppercase; color: #1e3a8a; border-left: 4px solid #2563eb; padding-left: 8px; margin: 0 0 8px 0; font-weight: bold;">Objetivos</h2>
+                                <div style="font-size: 10px; color: #374151; line-height: 1.4; display: flex; flex-direction: column; gap: 4px;">
+                                    <div><strong>Cargos:</strong> <span>${objectives}</span></div>
+                                    <div><strong>Turno:</strong> <span>${shift}</span></div>
+                                    <div><strong>Pretensão:</strong> <span>${salary}</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+
+            } else if (layout === 'minimal') {
+                template.style.padding = "15mm 20mm";
+                template.innerHTML = `
+                    <div style="text-align: center; margin-bottom: 25px; border-bottom: 1px solid #d1d5db; padding-bottom: 15px;">
+                        <h1 style="font-size: 26px; letter-spacing: 1px; color: #111827; font-weight: 400; text-transform: uppercase; margin: 0 0 5px 0;">${name}</h1>
+                        <p style="font-size: 11px; color: #6b7280; margin: 0;">${age} &bull; ${address}</p>
+                        <p style="font-size: 11px; color: #374151; margin: 4px 0 0 0;"><strong>Email:</strong> ${email} | <strong>Telefone:</strong> ${phone}</p>
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <h2 style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #111827; font-weight: bold; margin-bottom: 6px;">Perfil Profissional</h2>
+                        <p style="font-size: 11px; line-height: 1.6; color: #4b5563; margin:0;">${summary}</p>
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <h2 style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #111827; font-weight: bold; margin-bottom: 8px; border-top: 1px solid #e5e7eb; padding-top: 12px;">Experiência</h2>
+                        <div>${expHTML}</div>
+                    </div>
+                    <div style="grid-template-cols: 1fr 1fr; margin-bottom: 20px; border-top: 1px solid #e5e7eb; padding-top: 12px;">
+                        <h2 style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #111827; font-weight: bold; margin-bottom: 8px;">Educação & Competências</h2>
+                        <div style="display: flex; gap: 40px;">
+                            <div style="width: 50%;">${eduHTML}</div>
+                            <div style="width: 50%;">
+                                <div style="font-size: 10px; color: #4b5563; line-height: 1.5;"><strong>Habilidades:</strong> ${skillsVal || '-'}</div>
+                                <div style="font-size: 10px; color: #4b5563; margin-top: 5px;"><strong>Objetivo:</strong> ${objectives} (${salary})</div>
+                            </div>
+                        </div>
+                    </div>`;
+
+            } else if (layout === 'sidebar') {
+                template.style.padding = "0";
+                template.innerHTML = `
+                    <div style="display: flex; min-height: 277mm;">
+                        <!-- Barra Lateral Esquerda -->
+                        <div style="width: 32%; background-color: #1f2937; color: #ffffff; padding: 15mm 7mm; display: flex; flex-direction: column; gap: 20px;">
+                            <div style="text-align: center;">
+                                <img src="${currentPhotoData}" style="width: 90px; height: 90px; border-radius: 50%; border: 2px solid #ffffff; object-fit: cover; margin: 0 auto 10px auto;">
+                                <h1 style="font-size: 16px; font-weight: bold; text-transform: uppercase; margin: 0; color: #f9fafb;">${name}</h1>
+                                <p style="font-size: 11px; color: #9ca3af; margin: 3px 0 0 0;">${age}</p>
+                            </div>
+                            <div style="font-size: 10px; color: #e5e7eb; line-height: 1.4; border-top: 1px solid #4b5563; padding-top: 10px;">
+                                <div style="font-weight: bold; text-transform: uppercase; color: #93c5fd; margin-bottom: 5px;">Contato</div>
+                                <div style="margin-bottom: 4px;">📍 ${address}</div>
+                                <div style="margin-bottom: 4px;">✉️ ${email}</div>
+                                <div>📞 ${phone}</div>
+                            </div>
+                            <div style="border-top: 1px solid #4b5563; padding-top: 10px;">
+                                <div style="font-size: 11px; font-weight: bold; text-transform: uppercase; color: #93c5fd; margin-bottom: 8px;">Habilidades</div>
+                                <div style="display: flex; flex-direction: column; gap: 4px;">
+                                    ${skillsVal ? skillsVal.split(',').map(s => `<span style="font-size: 9px; background: #374151; padding: 2px 6px; border-radius: 4px;">${s.trim()}</span>`).join('') : '-'}
+                                </div>
+                            </div>
+                            <div style="border-top: 1px solid #4b5563; padding-top: 10px;">
+                                <div style="font-size: 11px; font-weight: bold; text-transform: uppercase; color: #93c5fd; margin-bottom: 5px;">Idiomas</div>
+                                <div style="font-size: 9.5px; color: #e5e7eb;">${langHTML}</div>
+                            </div>
+                        </div>
+                        <!-- Coluna Direita Principal -->
+                        <div style="width: 68%; padding: 15mm 12mm; display: flex; flex-direction: column; gap: 20px;">
+                            <div>
+                                <h2 style="font-size: 13px; text-transform: uppercase; color: #1f2937; border-bottom: 2px solid #3b82f6; padding-bottom: 3px; font-weight: bold; margin-top:0; margin-bottom:8px;">Perfil</h2>
+                                <p style="font-size: 11px; line-height: 1.5; color: #4b5563; margin:0;">${summary}</p>
+                            </div>
+                            <div>
+                                <h2 style="font-size: 13px; text-transform: uppercase; color: #1f2937; border-bottom: 2px solid #3b82f6; padding-bottom: 3px; font-weight: bold; margin-bottom:10px;">Experiência</h2>
+                                <div>${expHTML}</div>
+                            </div>
+                            <div>
+                                <h2 style="font-size: 13px; text-transform: uppercase; color: #1f2937; border-bottom: 2px solid #3b82f6; padding-bottom: 3px; font-weight: bold; margin-bottom:10px;">Educação</h2>
+                                <div>${eduHTML}</div>
+                            </div>
+                            <div style="background-color: #f3f4f6; padding: 10px; rounded: 6px;">
+                                <h2 style="font-size: 11px; text-transform: uppercase; color: #1f2937; font-weight: bold; margin: 0 0 5px 0;">Foco Carreira</h2>
+                                <div style="font-size: 10px; color: #4b5563; display:grid; grid-template-columns: 1fr 1fr; gap: 5px;">
+                                    <div><strong>Alvo:</strong> ${objectives}</div>
+                                    <div><strong>Pretensão:</strong> ${salary}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+
+            } else if (layout === 'executive') {
+                template.style.padding = "0";
+                template.innerHTML = `
+                    <div style="background-color: #374151; color: #ffffff; padding: 12mm 15mm; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h1 style="font-size: 24px; font-weight: 700; margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">${name}</h1>
+                            <p style="font-size: 12px; color: #d1d5db; margin: 4px 0 0 0;">${age} | ${address}</p>
+                        </div>
+                        <div style="text-align: right; font-size: 10.5px; color: #e5e7eb; line-height: 1.4;">
+                            <div><strong>Tel:</strong> ${phone}</div>
+                            <div><strong>Email:</strong> ${email}</div>
+                        </div>
+                    </div>
+                    <div style="padding: 12mm 15mm; display: flex; flex-direction: column; gap: 18px;">
+                        <div>
+                            <h2 style="font-size: 12px; font-weight: bold; text-transform: uppercase; color: #374151; border-bottom: 1px solid #9ca3af; padding-bottom: 2px; margin-bottom: 6px;">Resumo Executivo</h2>
+                            <p style="font-size: 11px; line-height: 1.5; color: #4b5563; margin:0;">${summary}</p>
+                        </div>
+                        <div>
+                            <h2 style="font-size: 12px; font-weight: bold; text-transform: uppercase; color: #374151; border-bottom: 1px solid #9ca3af; padding-bottom: 2px; margin-bottom: 10px;">Histórico Profissional</h2>
+                            <div>${expHTML}</div>
+                        </div>
+                        <div style="display: flex; gap: 25px;">
+                            <div style="width: 50%;">
+                                <h2 style="font-size: 12px; font-weight: bold; text-transform: uppercase; color: #374151; border-bottom: 1px solid #9ca3af; padding-bottom: 2px; margin-bottom: 8px;">Formação</h2>
+                                <div>${eduHTML}</div>
+                            </div>
+                            <div style="width: 50%;">
+                                <h2 style="font-size: 12px; font-weight: bold; text-transform: uppercase; color: #374151; border-bottom: 1px solid #9ca3af; padding-bottom: 2px; margin-bottom: 8px;">Competências & Preferências</h2>
+                                <div style="font-size: 10px; color: #4b5563; line-height: 1.4;">
+                                    <div style="margin-bottom:3px;"><strong>Habilidades:</strong> ${skillsVal || '-'}</div>
+                                    <div style="margin-bottom:3px;"><strong>Idiomas:</strong> ${langVal || '-'}</div>
+                                    <div><strong>Objetivo:</strong> ${objectives} | ${shift}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+
+            } else if (layout === 'creative') {
+                template.style.padding = "12mm 15mm";
+                template.innerHTML = `
+                    <div style="display: flex; gap: 20px; align-items: center; background-color: #f0fdf4; border: 1px solid #bbf7d0; padding: 15px; border-radius: 12px; margin-bottom: 20px;">
+                        <div style="flex-shrink: 0;"><img src="${currentPhotoData}" style="width: 90px; height: 90px; border-radius: 20px; border: 3px solid #10b981; object-fit: cover;"></div>
+                        <div style="flex-grow: 1;">
+                            <h1 style="font-size: 24px; font-weight: bold; color: #065f46; margin: 0 0 4px 0;">${name}</h1>
+                            <div style="font-size: 11px; color: #047857; display: flex; flex-wrap: wrap; gap: 10px;">
+                                <span>📞 ${phone}</span> <span>✉️ ${email}</span> <span>📍 ${address}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 18px;">
+                        <h2 style="font-size: 13px; color: #10b981; font-weight: bold; margin: 0 0 6px 0; text-transform: uppercase; letter-spacing: 0.5px;">Sobre Mim</h2>
+                        <p style="font-size: 11px; line-height: 1.5; color: #374151; margin: 0;">${summary}</p>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px;">
+                        <div>
+                            <h2 style="font-size: 13px; color: #10b981; font-weight: bold; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 0.5px;">Jornada Profissional</h2>
+                            <div>${expHTML}</div>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 18px;">
+                            <div>
+                                <h2 style="font-size: 13px; color: #10b981; font-weight: bold; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 0.5px;">Educação</h2>
+                                <div>${eduHTML}</div>
+                            </div>
+                            <div>
+                                <h2 style="font-size: 13px; color: #10b981; font-weight: bold; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 0.5px;">Habilidades</h2>
+                                <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+                                    ${skillsVal ? skillsVal.split(',').map(s => `<span style="font-size: 8.5px; background-color: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; padding: 2px 6px; border-radius: 6px;">${s.trim()}</span>`).join('') : '-'}
+                                </div>
+                            </div>
+                            <div style="background-color: #f9fafb; border: 1px solid #e5e7eb; padding: 10px; border-radius: 8px;">
+                                <h2 style="font-size: 11px; font-weight: bold; color: #374151; margin: 0 0 4px 0;">Metas & Disponibilidade</h2>
+                                <div style="font-size: 9.5px; color: #4b5563; line-height: 1.4;">
+                                    <div><strong>Foco:</strong> ${objectives}</div>
+                                    <div><strong>Pretensão:</strong> ${salary}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+            }
+        }
+
+        function downloadPDF() {
+            const element = document.getElementById('cv-template');
+            const nameInput = document.getElementById('input-name').value;
+            const fileName = nameInput ? 'Curriculo_' + nameInput.replace(/\s+/g, '_') : 'Curriculo';
+            const opt = {
+                margin:       10, // Define 10mm de borda física perfeita ao redor de qualquer layout
+                filename:     fileName + '.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+            
+            html2pdf().set(opt).from(element).save();
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
